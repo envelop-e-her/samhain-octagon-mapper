@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Octagon LED Visualizer - Resolume Ready</title>
+    <style>
+        body{font-family:'Segoe UI',sans-serif;margin:0;padding:20px;background:#1a1a1a;color:#e0e0e0}
+        .container{display:grid;grid-template-columns:400px 1fr;gap:20px;max-width:1800px;margin:0 auto}
+        .controls{background:#2a2a2a;padding:20px;border-radius:8px;height:fit-content;max-height:90vh;overflow-y:auto}
+        h1{margin:0 0 20px 0;font-size:24px;color:#FF6B35}
+        h2{font-size:16px;margin:20px 0 10px 0;color:#FFA559;border-bottom:1px solid #444;padding-bottom:5px}
+        .input-group{margin-bottom:12px}
+        label{display:block;margin-bottom:5px;font-size:12px;color:#b0b0b0}
+        input[type="number"],input[type="checkbox"]{padding:8px;background:#1a1a1a;border:1px solid #444;border-radius:4px;color:#e0e0e0;font-size:14px}
+        input[type="number"]{width:100%;box-sizing:border-box}
+        input[type="number"]:focus{outline:none;border-color:#FF6B35}
+        input[type="checkbox"]{width:auto;margin-right:8px}
+        .checkbox-group{display:flex;align-items:center;margin-bottom:12px}
+        button{width:100%;padding:12px;margin-top:10px;background:#FF6B35;border:none;border-radius:4px;color:white;font-size:14px;cursor:pointer;font-weight:600}
+        button:hover{background:#FF5722}
+        .canvas-container{background:#2a2a2a;border-radius:8px;padding:20px;display:flex;justify-content:center;align-items:center}
+        canvas{border:1px solid #444;background:#1a1a1a;border-radius:4px}
+        .info{margin-top:15px;padding:15px;background:#1a1a1a;border-radius:4px;font-size:12px;line-height:1.6}
+        .info-item{margin:8px 0;display:flex;justify-content:space-between}
+        .info-label{color:#b0b0b0}
+        .info-value{color:#FF6B35;font-weight:600}
+        .preset-buttons{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:15px}
+        .preset-btn{padding:8px;margin:0;background:#3a3a3a;font-size:12px}
+        .preset-btn:hover{background:#4a4a4a}
+        .xml-btn{background:#2196F3;margin-top:5px}
+        .xml-btn:hover{background:#1976D2}
+        .hint{font-size:11px;color:#888;margin-top:10px;line-height:1.4}
+        .crosswire-hint{font-size:10px;color:#666;font-style:italic;margin-top:5px}
+        .crosswire-lengths{margin-top:15px;padding:15px;background:#1a1a1a;border-radius:4px;max-height:300px;overflow-y:auto}
+        .crosswire-lengths h3{margin:0 0 10px 0;font-size:14px;color:#4A90E2}
+        .cw-item{display:flex;justify-content:space-between;padding:4px 0;font-size:11px;border-bottom:1px solid #333}
+        .cw-item:last-child{border-bottom:none}
+        .cw-label{color:#b0b0b0}
+        .cw-value{color:#4A90E2;font-weight:600;font-family:monospace}
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="controls">
+            <h1>🔆 Octagon LED - Resolume Ready</h1>
+            <div class="preset-buttons">
+                <button class="preset-btn" onclick="loadFromImage()">Load Your Setup</button>
+                <button class="preset-btn" onclick="loadSquare()">Square Frame</button>
+            </div>
+            
+            <h2>Quadrilateral Frame (m)</h2>
+            <div class="hint">Outer frame with 4 different side lengths. Angles adjust automatically.</div>
+            <div class="input-group">
+                <label>Top Edge</label>
+                <input type="number" id="edge_top" value="13.20" step="0.01" min="0.1">
+            </div>
+            <div class="input-group">
+                <label>Right Edge</label>
+                <input type="number" id="edge_right" value="13.88" step="0.01" min="0.1">
+            </div>
+            <div class="input-group">
+                <label>Bottom Edge</label>
+                <input type="number" id="edge_bottom" value="9.63" step="0.01" min="0.1">
+            </div>
+            <div class="input-group">
+                <label>Left Edge</label>
+                <input type="number" id="edge_left" value="13.99" step="0.01" min="0.1">
+            </div>
+            
+            <h2>Corner Cuts (m)</h2>
+            <div class="hint">Crosswire length cutting each corner at 45°.</div>
+            <div class="input-group">
+                <label>Top-Right Corner</label>
+                <input type="number" id="corner_tr" value="3.50" step="0.01" min="0">
+            </div>
+            <div class="input-group">
+                <label>Bottom-Right Corner</label>
+                <input type="number" id="corner_br" value="3.50" step="0.01" min="0">
+            </div>
+            <div class="input-group">
+                <label>Bottom-Left Corner</label>
+                <input type="number" id="corner_bl" value="3.50" step="0.01" min="0">
+            </div>
+            <div class="input-group">
+                <label>Top-Left Corner</label>
+                <input type="number" id="corner_tl" value="3.50" step="0.01" min="0">
+            </div>
+            
+            <h2>Dreamcatcher Crosswires</h2>
+            <div class="hint">LED strings: Bar START → Target Bar END</div>
+            
+            <div class="checkbox-group">
+                <input type="checkbox" id="enable_crosswires" checked onchange="updateVisualization()">
+                <label for="enable_crosswires" style="margin:0">Enable Crosswire LED Strings</label>
+            </div>
+            
+            <div class="input-group">
+                <label>LED Spacing (mm)</label>
+                <input type="number" id="led_spacing" value="50" step="1" min="1">
+                <div class="crosswire-hint">Distance between addressable LEDs on the string</div>
+            </div>
+            
+            <div class="input-group">
+                <label>Target Bar Offset</label>
+                <input type="number" id="bar_offset" value="2" step="1" min="1" max="15">
+                <div class="crosswire-hint">
+                    Bar N START → Bar N+offset END
+                </div>
+            </div>
+            
+            <div class="input-group">
+                <label>Starting Bar Index</label>
+                <input type="number" id="start_bar" value="0" step="1" min="0" max="15">
+            </div>
+            
+            <button onclick="updateVisualization()">Update Visualization</button>
+            
+            <div class="info">
+                <div class="info-item">
+                    <span class="info-label">Octagon Perimeter:</span>
+                    <span class="info-value" id="perimeter">0.00 m</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Lumiverses:</span>
+                    <span class="info-value">16</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Bar Pixels:</span>
+                    <span class="info-value">2,304</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Crosswire Pixels:</span>
+                    <span class="info-value" id="crosswire_pixels">0</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Total Pixels:</span>
+                    <span class="info-value" id="total_pixels">2,304</span>
+                </div>
+            </div>
+            
+            <div id="crosswire_lengths" class="crosswire-lengths" style="display:none">
+                <h3>📏 Crosswire String Lengths</h3>
+                <div id="crosswire_list"></div>
+            </div>
+            
+            <button class="xml-btn" onclick="generateResolumeXML()">Generate Resolume XML</button>
+        </div>
+        
+        <div class="canvas-container">
+            <canvas id="canvas" width="1000" height="1000"></canvas>
+        </div>
+    </div>
+    <script>
+const canvas=document.getElementById('canvas');
+const ctx=canvas.getContext('2d');
+let octagonData=null;
+
+function loadFromImage(){
+    document.getElementById('edge_top').value='13.20';
+    document.getElementById('edge_right').value='13.88';
+    document.getElementById('edge_bottom').value='9.63';
+    document.getElementById('edge_left').value='13.99';
+    document.getElementById('corner_tr').value='3.50';
+    document.getElementById('corner_br').value='3.50';
+    document.getElementById('corner_bl').value='3.50';
+    document.getElementById('corner_tl').value='3.50';
+    document.getElementById('enable_crosswires').checked=true;
+    document.getElementById('led_spacing').value='50';
+    document.getElementById('bar_offset').value='2';
+    document.getElementById('start_bar').value='0';
+    updateVisualization();
+}
+
+function loadSquare(){
+    document.getElementById('edge_top').value='12.00';
+    document.getElementById('edge_right').value='12.00';
+    document.getElementById('edge_bottom').value='12.00';
+    document.getElementById('edge_left').value='12.00';
+    document.getElementById('corner_tr').value='3.00';
+    document.getElementById('corner_br').value='3.00';
+    document.getElementById('corner_bl').value='3.00';
+    document.getElementById('corner_tl').value='3.00';
+    document.getElementById('enable_crosswires').checked=true;
+    document.getElementById('led_spacing').value='50';
+    document.getElementById('bar_offset').value='2';
+    document.getElementById('start_bar').value='0';
+    updateVisualization();
+}
+
+function getParams(){
+    return{
+        edgeTop:parseFloat(document.getElementById('edge_top').value),
+        edgeRight:parseFloat(document.getElementById('edge_right').value),
+        edgeBottom:parseFloat(document.getElementById('edge_bottom').value),
+        edgeLeft:parseFloat(document.getElementById('edge_left').value),
+        cornerTR:parseFloat(document.getElementById('corner_tr').value),
+        cornerBR:parseFloat(document.getElementById('corner_br').value),
+        cornerBL:parseFloat(document.getElementById('corner_bl').value),
+        cornerTL:parseFloat(document.getElementById('corner_tl').value),
+        enableCrosswires:document.getElementById('enable_crosswires').checked,
+        ledSpacing:parseFloat(document.getElementById('led_spacing').value)/1000,
+        barOffset:parseInt(document.getElementById('bar_offset').value),
+        startBar:parseInt(document.getElementById('start_bar').value)
+    };
+}
+
+function calculateQuad(p){
+    const tl={x:0,y:0};
+    const tr={x:p.edgeTop,y:0};
+    const h=(p.edgeLeft+p.edgeRight)/2;
+    const shift=(p.edgeTop-p.edgeBottom)/2;
+    const br={x:tr.x-shift,y:h};
+    const bl={x:tl.x+shift,y:h};
+    const rightDist=Math.sqrt((br.x-tr.x)**2+(br.y-tr.y)**2);
+    const leftDist=Math.sqrt((bl.x-tl.x)**2+(bl.y-tl.y)**2);
+    const rightScale=p.edgeRight/rightDist;
+    const leftScale=p.edgeLeft/leftDist;
+    br.y=tr.y+rightScale*(br.y-tr.y);
+    br.x=tr.x+rightScale*(br.x-tr.x);
+    bl.y=tl.y+leftScale*(bl.y-tl.y);
+    bl.x=tl.x+leftScale*(bl.x-tl.x);
+    return{tl,tr,br,bl};
+}
+
+function calculateOctagon(p){
+    const q=calculateQuad(p);
+    const cutDist=c=>c/Math.sqrt(2);
+    const vertices=[];
+    vertices.push({x:q.tl.x+cutDist(p.cornerTL),y:q.tl.y});
+    vertices.push({x:q.tr.x-cutDist(p.cornerTR),y:q.tr.y});
+    vertices.push({x:q.tr.x,y:q.tr.y+cutDist(p.cornerTR)});
+    const rlen=Math.sqrt((q.br.x-q.tr.x)**2+(q.br.y-q.tr.y)**2);
+    const rdx=(q.br.x-q.tr.x)/rlen;
+    const rdy=(q.br.y-q.tr.y)/rlen;
+    vertices.push({x:q.br.x-rdx*cutDist(p.cornerBR),y:q.br.y-rdy*cutDist(p.cornerBR)});
+    vertices.push({x:q.br.x-cutDist(p.cornerBR),y:q.br.y});
+    vertices.push({x:q.bl.x+cutDist(p.cornerBL),y:q.bl.y});
+    vertices.push({x:q.bl.x,y:q.bl.y-cutDist(p.cornerBL)});
+    const llen=Math.sqrt((q.tl.x-q.bl.x)**2+(q.tl.y-q.bl.y)**2);
+    const ldx=(q.tl.x-q.bl.x)/llen;
+    const ldy=(q.tl.y-q.bl.y)/llen;
+    vertices.push({x:q.tl.x-ldx*cutDist(p.cornerTL),y:q.tl.y-ldy*cutDist(p.cornerTL)});
+    return{vertices,quad:q};
+}
+
+function calcEdgeLengths(pts){
+    return pts.map((p,i)=>{
+        const p2=pts[(i+1)%pts.length];
+        return Math.sqrt((p2.x-p.x)**2+(p2.y-p.y)**2);
+    });
+}
+
+function calcLEDs(pts,lens){
+    const leds=[];
+    const LED_LEN=1.0;
+    for(let i=0;i<pts.length;i++){
+        const p1=pts[i];
+        const p2=pts[(i+1)%pts.length];
+        const elen=lens[i];
+        const dx=p2.x-p1.x;
+        const dy=p2.y-p1.y;
+        const len=Math.sqrt(dx*dx+dy*dy);
+        const ux=dx/len;
+        const uy=dy/len;
+        const gap=Math.max(0,(elen-2*LED_LEN)/3);
+        const positions=[[gap,gap+LED_LEN],[gap+LED_LEN+gap,gap+LED_LEN+gap+LED_LEN]];
+        positions.forEach((pos,bar)=>{
+            leds.push({
+                edge:i,bar:bar,
+                start:{x:p1.x+ux*pos[0],y:p1.y+uy*pos[0]},
+                end:{x:p1.x+ux*pos[1],y:p1.y+uy*pos[1]},
+                length:LED_LEN,edgeLength:elen,
+                angle:Math.atan2(dy,dx)
+            });
+        });
+    }
+    return leds;
+}
+
+function calcCrosswires(leds,p){
+    if(!p.enableCrosswires) return [];
+    const crosswires=[];
+    const numBars=16;
+    for(let i=0;i<numBars;i++){
+        const sourceIdx=(p.startBar+i)%numBars;
+        const targetIdx=(sourceIdx+p.barOffset)%numBars;
+        const source=leds[sourceIdx];
+        const target=leds[targetIdx];
+        const dx=target.end.x-source.start.x;
+        const dy=target.end.y-source.start.y;
+        const length=Math.sqrt(dx*dx+dy*dy);
+        const numLEDs=Math.floor(length/p.ledSpacing)+1;
+        crosswires.push({
+            id:i,
+            sourceBar:sourceIdx,
+            targetBar:targetIdx,
+            start:source.start,
+            end:target.end,
+            length:length,
+            numLEDs:numLEDs,
+            ledSpacing:p.ledSpacing,
+            angle:Math.atan2(dy,dx)
+        });
+    }
+    return crosswires;
+}
+
+function draw(oct,leds,crosswires){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    const pts=oct.vertices;
+    const q=oct.quad;
+    let minX=Math.min(...pts.map(p=>p.x));
+    let minY=Math.min(...pts.map(p=>p.y));
+    let maxX=Math.max(...pts.map(p=>p.x));
+    let maxY=Math.max(...pts.map(p=>p.y));
+    const w=maxX-minX;
+    const h=maxY-minY;
+    const pad=80;
+    const scale=Math.min((canvas.width-pad*2)/w,(canvas.height-pad*2)/h);
+    const offX=(canvas.width-w*scale)/2-minX*scale;
+    const offY=(canvas.height-h*scale)/2-minY*scale;
+    const t=p=>({x:p.x*scale+offX,y:p.y*scale+offY});
+    
+    ctx.strokeStyle='#333';
+    ctx.lineWidth=1;
+    ctx.setLineDash([3,3]);
+    ctx.beginPath();
+    let tp=t(q.tl);
+    ctx.moveTo(tp.x,tp.y);
+    tp=t(q.tr);ctx.lineTo(tp.x,tp.y);
+    tp=t(q.br);ctx.lineTo(tp.x,tp.y);
+    tp=t(q.bl);ctx.lineTo(tp.x,tp.y);
+    ctx.closePath();
+    ctx.stroke();
+    ctx.setLineDash([]);
+    
+    ctx.strokeStyle='#666';
+    ctx.lineWidth=2;
+    ctx.setLineDash([5,5]);
+    ctx.beginPath();
+    tp=t(pts[0]);
+    ctx.moveTo(tp.x,tp.y);
+    for(let i=1;i<pts.length;i++){
+        tp=t(pts[i]);
+        ctx.lineTo(tp.x,tp.y);
+    }
+    ctx.closePath();
+    ctx.stroke();
+    ctx.setLineDash([]);
+    
+    crosswires.forEach((cw,idx)=>{
+        const s=t(cw.start);
+        const e=t(cw.end);
+        ctx.strokeStyle='#4A90E2';
+        ctx.lineWidth=2;
+        ctx.globalAlpha=0.4;
+        ctx.beginPath();
+        ctx.moveTo(s.x,s.y);
+        ctx.lineTo(e.x,e.y);
+        ctx.stroke();
+        ctx.globalAlpha=1;
+        const numLEDs=cw.numLEDs;
+        for(let i=0;i<numLEDs;i++){
+            const t_param=i/(numLEDs-1);
+            const ledX=s.x+t_param*(e.x-s.x);
+            const ledY=s.y+t_param*(e.y-s.y);
+            ctx.fillStyle='#4A90E2';
+            ctx.beginPath();
+            ctx.arc(ledX,ledY,2,0,Math.PI*2);
+            ctx.fill();
+        }
+    });
+    
+    leds.forEach((led,idx)=>{
+        const s=t(led.start);
+        const e=t(led.end);
+        ctx.shadowBlur=15;
+        ctx.shadowColor='#FF6B35';
+        ctx.strokeStyle='#FF6B35';
+        ctx.lineWidth=8;
+        ctx.beginPath();
+        ctx.moveTo(s.x,s.y);
+        ctx.lineTo(e.x,e.y);
+        ctx.stroke();
+        ctx.shadowBlur=0;
+        ctx.strokeStyle='#FFE5D9';
+        ctx.lineWidth=3;
+        ctx.beginPath();
+        ctx.moveTo(s.x,s.y);
+        ctx.lineTo(e.x,e.y);
+        ctx.stroke();
+        const mx=(s.x+e.x)/2;
+        const my=(s.y+e.y)/2;
+        ctx.fillStyle='#1a1a1a';
+        ctx.fillRect(mx-12,my-10,24,20);
+        ctx.fillStyle='#FF6B35';
+        ctx.font='11px monospace';
+        ctx.textAlign='center';
+        ctx.textBaseline='middle';
+        ctx.fillText(String(idx+1),mx,my);
+    });
+    
+    pts.forEach(p=>{
+        const tp=t(p);
+        ctx.fillStyle='#4CAF50';
+        ctx.beginPath();
+        ctx.arc(tp.x,tp.y,5,0,Math.PI*2);
+        ctx.fill();
+    });
+}
+
+function updateCrosswireLengthDisplay(crosswires){
+    const container=document.getElementById('crosswire_lengths');
+    const list=document.getElementById('crosswire_list');
+    
+    if(!crosswires || crosswires.length===0){
+        container.style.display='none';
+        return;
+    }
+    
+    container.style.display='block';
+    let html='';
+    crosswires.forEach((cw,idx)=>{
+        html+=`<div class="cw-item">
+            <span class="cw-label">String ${idx+1} (Bar ${cw.sourceBar+1}S→${cw.targetBar+1}E):</span>
+            <span class="cw-value">${cw.length.toFixed(2)}m (${cw.numLEDs} LEDs)</span>
+        </div>`;
+    });
+    
+    const totalLength=crosswires.reduce((sum,cw)=>sum+cw.length,0);
+    html+=`<div class="cw-item" style="border-top:2px solid #4A90E2;margin-top:8px;padding-top:8px;font-weight:bold">
+        <span class="cw-label">TOTAL LENGTH:</span>
+        <span class="cw-value">${totalLength.toFixed(2)}m</span>
+    </div>`;
+    
+    list.innerHTML=html;
+}
+
+function updateVisualization(){
+    const p=getParams();
+    const oct=calculateOctagon(p);
+    const lens=calcEdgeLengths(oct.vertices);
+    const leds=calcLEDs(oct.vertices,lens);
+    const crosswires=calcCrosswires(leds,p);
+    
+    octagonData={params:p,octagon:oct,edgeLengths:lens,ledBars:leds,crosswires:crosswires};
+    
+    draw(oct,leds,crosswires);
+    updateCrosswireLengthDisplay(crosswires);
+    
+    const perim=lens.reduce((a,b)=>a+b,0);
+    document.getElementById('perimeter').textContent=perim.toFixed(2)+' m';
+    
+    const cwPixels=crosswires.reduce((sum,cw)=>sum+cw.numLEDs,0);
+    document.getElementById('crosswire_pixels').textContent=cwPixels.toLocaleString();
+    document.getElementById('total_pixels').textContent=(2304+cwPixels).toLocaleString();
+}
+
+function generateUUID(){
+    return 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'.replace(/x/g,()=>(Math.random()*16|0).toString(16));
+}
+
+function generateUniqueId(){
+    return String(Date.now()+Math.floor(Math.random()*1000));
+}
+
+function calculateInputRect(start,end,compW,compH){
+    const pts=octagonData.octagon.vertices;
+    const allX=pts.map(p=>p.x);
+    const allY=pts.map(p=>p.y);
+    const minX=Math.min(...allX),maxX=Math.max(...allX);
+    const minY=Math.min(...allY),maxY=Math.max(...allY);
+    const octW=maxX-minX,octH=maxY-minY;
+    const scale=Math.min((compW*0.8)/octW,(compH*0.8)/octH);
+    const offX=(compW-octW*scale)/2-minX*scale;
+    const offY=(compH-octH*scale)/2-minY*scale;
+    
+    const x1=start.x*scale+offX;
+    const y1=start.y*scale+offY;
+    const x2=end.x*scale+offX;
+    const y2=end.y*scale+offY;
+    
+    const dx=x2-x1,dy=y2-y1;
+    const len=Math.sqrt(dx*dx+dy*dy);
+    let px=10,py=0;
+    if(len>0){
+        const ux=dx/len,uy=dy/len;
+        px=-uy*10;
+        py=ux*10;
+    }
+    
+    return{
+        v:[
+            {x:x1-px/2,y:y1-py/2},
+            {x:x2-px/2,y:y2-py/2},
+            {x:x2+px/2,y:y2+py/2},
+            {x:x1+px/2,y:y1+py/2}
+        ],
+        orientation:Math.atan2(dy,dx)
+    };
+}
+
+function generateDmxSlice(name,pixels,rect,startChan){
+    const uid=generateUniqueId();
+    const fixUUID=generateUUID();
+    const fixChoice=generateUUID();
+    const phase=(pixels-1)/511;
+    
+    return `				<DmxSlice uniqueId="${uid}">
+					<Params name="Common">
+						<Param name="Name" T="STRING" default="Layer" value="${name}"/>
+						<Param name="Enabled" T="BOOL" default="1" value="1"/>
+					</Params>
+					<Params name="Input">
+						<ParamChoice name="Input Source" default="0:1" value="0:1" storeChoices="0"/>
+						<Param name="Input Opacity" T="BOOL" default="1" value="1"/>
+						<Param name="Input Bypass/Solo" T="BOOL" default="1" value="1"/>
+						<ParamChoice name="Fixture" T="STRING" default="" value="${fixChoice}" storeChoices="0"/>
+						<ParamRange name="Start Channel" T="DOUBLE" default="1" value="${startChan}">
+							<PhaseSourceStatic name="PhaseSourceStatic" phase="0"/>
+							<BehaviourDouble name="BehaviourDouble"/>
+							<ValueRange name="defaultRange" min="1" max="131072"/>
+							<ValueRange name="minMax" min="1" max="131072"/>
+							<ValueRange name="startStop" min="1" max="131072"/>
+						</ParamRange>
+						<ParamChoice name="Filter Mode" T="INT32" default="0" value="0" storeChoices="0"/>
+					</Params>
+					<Params name="Output">
+						<Param name="Flip" T="UINT8" default="0" value="0"/>
+						<ParamRange name="Brightness" T="DOUBLE" default="0" value="1">
+							<PhaseSourceStatic name="PhaseSourceStatic" phase="1"/>
+							<BehaviourDouble name="BehaviourDouble"/>
+							<ValueRange name="defaultRange" min="-1" max="1"/>
+							<ValueRange name="minMax" min="-1" max="1"/>
+							<ValueRange name="startStop" min="-1" max="1"/>
+						</ParamRange>
+						<ParamRange name="Contrast" T="DOUBLE" default="0" value="0">
+							<PhaseSourceStatic name="PhaseSourceStatic" phase="0.5"/>
+							<BehaviourDouble name="BehaviourDouble"/>
+							<ValueRange name="defaultRange" min="-1" max="1"/>
+							<ValueRange name="minMax" min="-1" max="1"/>
+							<ValueRange name="startStop" min="-1" max="1"/>
+						</ParamRange>
+						<ParamRange name="Red" T="DOUBLE" default="0" value="0">
+							<PhaseSourceStatic name="PhaseSourceStatic" phase="0.5"/>
+							<BehaviourDouble name="BehaviourDouble"/>
+							<ValueRange name="defaultRange" min="-1" max="1"/>
+							<ValueRange name="minMax" min="-1" max="1"/>
+							<ValueRange name="startStop" min="-1" max="1"/>
+						</ParamRange>
+						<ParamRange name="Green" T="DOUBLE" default="0" value="0">
+							<PhaseSourceStatic name="PhaseSourceStatic" phase="0.5"/>
+							<BehaviourDouble name="BehaviourDouble"/>
+							<ValueRange name="defaultRange" min="-1" max="1"/>
+							<ValueRange name="minMax" min="-1" max="1"/>
+							<ValueRange name="startStop" min="-1" max="1"/>
+						</ParamRange>
+						<ParamRange name="Blue" T="DOUBLE" default="0" value="0">
+							<PhaseSourceStatic name="PhaseSourceStatic" phase="0.5"/>
+							<BehaviourDouble name="BehaviourDouble"/>
+							<ValueRange name="defaultRange" min="-1" max="1"/>
+							<ValueRange name="minMax" min="-1" max="1"/>
+							<ValueRange name="startStop" min="-1" max="1"/>
+						</ParamRange>
+					</Params>
+					<InputRect orientation="${rect.orientation.toFixed(17)}">
+						<v x="${rect.v[0].x.toFixed(17)}" y="${rect.v[0].y.toFixed(17)}"/>
+						<v x="${rect.v[1].x.toFixed(17)}" y="${rect.v[1].y.toFixed(17)}"/>
+						<v x="${rect.v[2].x.toFixed(17)}" y="${rect.v[2].y.toFixed(17)}"/>
+						<v x="${rect.v[3].x.toFixed(17)}" y="${rect.v[3].y.toFixed(17)}"/>
+					</InputRect>
+					<OutputRect orientation="0">
+						<v x="-0.5" y="-0.5"/>
+						<v x="0.5" y="-0.5"/>
+						<v x="0.5" y="0.5"/>
+						<v x="-0.5" y="0.5"/>
+					</OutputRect>
+					<FixtureInstance name="FixtureInstance">
+						<Fixture name="Fixture" uuid="${fixUUID}" fixtureName="">
+							<Params name="Params">
+								<ParamFixturePixels storage="0" name="Pixels">
+									<ParamRange name="Width" T="DOUBLE" default="1" value="1">
+										<PhaseSourceStatic name="PhaseSourceStatic" phase="0"/>
+										<BehaviourDouble name="BehaviourDouble"/>
+										<ValueRange name="defaultRange" min="1" max="512"/>
+										<ValueRange name="minMax" min="1" max="512"/>
+										<ValueRange name="startStop" min="1" max="512"/>
+									</ParamRange>
+									<ParamRange name="Height" T="DOUBLE" default="1" value="${pixels}">
+										<PhaseSourceStatic name="PhaseSourceStatic" phase="${phase.toFixed(17)}"/>
+										<BehaviourDouble name="BehaviourDouble"/>
+										<ValueRange name="defaultRange" min="1" max="512"/>
+										<ValueRange name="minMax" min="1" max="512"/>
+										<ValueRange name="startStop" min="1" max="512"/>
+									</ParamRange>
+									<ParamChoice name="Color Format" T="STRING" default="rgb" value="rgb" storeChoices="0"/>
+									<ParamChoice name="Distribution" T="INT32" default="170" value="170" storeChoices="0"/>
+									<ParamRange name="Gamma" T="DOUBLE" default="2.5" value="1">
+										<PhaseSourceStatic name="PhaseSourceStatic" phase="0"/>
+										<BehaviourDouble name="BehaviourDouble"/>
+										<ValueRange name="defaultRange" min="1" max="3"/>
+										<ValueRange name="minMax" min="1" max="3"/>
+										<ValueRange name="startStop" min="1" max="3"/>
+									</ParamRange>
+								</ParamFixturePixels>
+							</Params>
+						</Fixture>
+					</FixtureInstance>
+				</DmxSlice>`;
+}
+
+function generateResolumeXML(){
+    if(!octagonData){
+        alert('Please update visualization first!');
+        return;
+    }
+    
+    const compW=1080,compH=1080;
+    let xml=`<?xml version="1.0" encoding="utf-8"?>
+<XmlState name="octagon_installation">
+	<versionInfo name="Resolume Arena" majorVersion="7" minorVersion="16" microVersion="0" revision="25503"/>
+	<ScreenSetup name="ScreenSetup">
+		<Params name="ScreenSetupParams"/>
+		<CurrentCompositionTextureSize width="${compW}" height="${compH}"/>
+		<screens>
+`;
+    
+    for(let i=0;i<16;i++){
+        const bar=octagonData.ledBars[i];
+        const cw=octagonData.crosswires[i];
+        const uid=generateUniqueId();
+        const barRect=calculateInputRect(bar.start,bar.end,compW,compH);
+        const cwRect=calculateInputRect(cw.start,cw.end,compW,compH);
+        
+        xml+=`			<DmxScreen name="Lumiverse ${i}" uniqueId="${uid}" LumiverseId="${i}">
+				<Params name="Params">
+					<Param name="Name" T="STRING" default="" value="Lumiverse ${i}"/>
+					<Param name="Enabled" T="BOOL" default="1" value="1"/>
+					<Param name="Hidden" T="BOOL" default="0" value="0"/>
+					<Param name="Auto Span" T="BOOL" default="1" value="1"/>
+					<Param name="Align Output" T="BOOL" default="1" value="1"/>
+				</Params>
+				<Params name="Output">
+					<ParamRange name="Opacity" T="DOUBLE" default="1" value="1">
+						<PhaseSourceStatic name="PhaseSourceStatic" phase="1"/>
+						<BehaviourDouble name="BehaviourDouble"/>
+						<ValueRange name="defaultRange" min="0" max="1"/>
+						<ValueRange name="minMax" min="0" max="1"/>
+						<ValueRange name="startStop" min="0" max="1"/>
+					</ParamRange>
+					<ParamRange name="Brightness" T="DOUBLE" default="0" value="0">
+						<PhaseSourceStatic name="PhaseSourceStatic" phase="0.5"/>
+						<BehaviourDouble name="BehaviourDouble"/>
+						<ValueRange name="defaultRange" min="-1" max="1"/>
+						<ValueRange name="minMax" min="-1" max="1"/>
+						<ValueRange name="startStop" min="-1" max="1"/>
+					</ParamRange>
+					<ParamRange name="Contrast" T="DOUBLE" default="0" value="0">
+						<PhaseSourceStatic name="PhaseSourceStatic" phase="0.5"/>
+						<BehaviourDouble name="BehaviourDouble"/>
+						<ValueRange name="defaultRange" min="-1" max="1"/>
+						<ValueRange name="minMax" min="-1" max="1"/>
+						<ValueRange name="startStop" min="-1" max="1"/>
+					</ParamRange>
+					<ParamRange name="Red" T="DOUBLE" default="0" value="0">
+						<PhaseSourceStatic name="PhaseSourceStatic" phase="0.5"/>
+						<BehaviourDouble name="BehaviourDouble"/>
+						<ValueRange name="defaultRange" min="-1" max="1"/>
+						<ValueRange name="minMax" min="-1" max="1"/>
+						<ValueRange name="startStop" min="-1" max="1"/>
+					</ParamRange>
+					<ParamRange name="Green" T="DOUBLE" default="0" value="0">
+						<PhaseSourceStatic name="PhaseSourceStatic" phase="0.5"/>
+						<BehaviourDouble name="BehaviourDouble"/>
+						<ValueRange name="defaultRange" min="-1" max="1"/>
+						<ValueRange name="minMax" min="-1" max="1"/>
+						<ValueRange name="startStop" min="-1" max="1"/>
+					</ParamRange>
+					<ParamRange name="Blue" T="DOUBLE" default="0" value="0">
+						<PhaseSourceStatic name="PhaseSourceStatic" phase="0.5"/>
+						<BehaviourDouble name="BehaviourDouble"/>
+						<ValueRange name="defaultRange" min="-1" max="1"/>
+						<ValueRange name="minMax" min="-1" max="1"/>
+						<ValueRange name="startStop" min="-1" max="1"/>
+					</ParamRange>
+				</Params>
+				<guides>
+					<ScreenGuide name="ScreenGuide" type="0">
+						<Params name="Params">
+							<ParamPixels name="Image"/>
+							<ParamRange name="Opacity" T="DOUBLE" default="0.25" value="0.25">
+								<PhaseSourceStatic name="PhaseSourceStatic" phase="0.25"/>
+								<BehaviourDouble name="BehaviourDouble"/>
+								<ValueRange name="defaultRange" min="0" max="1"/>
+								<ValueRange name="minMax" min="0" max="1"/>
+								<ValueRange name="startStop" min="0" max="1"/>
+							</ParamRange>
+						</Params>
+					</ScreenGuide>
+					<ScreenGuide name="ScreenGuide" type="1">
+						<Params name="Params">
+							<ParamPixels name="Image"/>
+							<ParamRange name="Opacity" T="DOUBLE" default="0.25" value="0.25">
+								<PhaseSourceStatic name="PhaseSourceStatic" phase="0.25"/>
+								<BehaviourDouble name="BehaviourDouble"/>
+								<ValueRange name="defaultRange" min="0" max="1"/>
+								<ValueRange name="minMax" min="0" max="1"/>
+								<ValueRange name="startStop" min="0" max="1"/>
+							</ParamRange>
+						</Params>
+					</ScreenGuide>
+				</guides>
+				<layers>
+`;
+        
+        xml+=generateDmxSlice(`Bar ${i+1} - Edge ${bar.edge+1}`,144,barRect,1);
+        xml+=generateDmxSlice(`Crosswire ${i+1} (${cw.sourceBar+1}→${cw.targetBar+1})`,cw.numLEDs,cwRect,433);
+        
+        xml+=`
+				</layers>
+				<OutputDevice>
+					<OutputDeviceDmx name="Lumiverse" deviceId="Lumiverse" idHash="6362816615335067652">
+						<Params name="Params">
+							<ParamRange name="Framerate" T="DOUBLE" default="30" value="40">
+								<PhaseSourceStatic name="PhaseSourceStatic" phase="1"/>
+								<BehaviourDouble name="BehaviourDouble"/>
+								<ValueRange name="defaultRange" min="1" max="40"/>
+								<ValueRange name="minMax" min="1" max="40"/>
+								<ValueRange name="startStop" min="1" max="40"/>
+							</ParamRange>
+							<ParamRange name="Delay" T="DOUBLE" default="40" value="0">
+								<PhaseSourceStatic name="PhaseSourceStatic" phase="0"/>
+								<BehaviourDouble name="BehaviourDouble"/>
+								<ValueRange name="defaultRange" min="0" max="150"/>
+								<ValueRange name="minMax" min="0" max="150"/>
+								<ValueRange name="startStop" min="0" max="150"/>
+							</ParamRange>
+							<ParamChoice name="Dmx Interface" T="INT32" default="0" value="0" storeChoices="0"/>
+						</Params>
+						<DmxOutputParams name="Params">
+							<Param name="TargetIP" default="TT_DISABLED" value="TT_DISABLED"/>
+							<ParamRange name="Subnet" T="DOUBLE" default="0" value="0">
+								<PhaseSourceStatic name="PhaseSourceStatic" phase="0"/>
+								<BehaviourDouble name="BehaviourDouble"/>
+								<ValueRange name="defaultRange" min="0" max="15"/>
+								<ValueRange name="minMax" min="0" max="15"/>
+								<ValueRange name="startStop" min="0" max="15"/>
+							</ParamRange>
+							<ParamRange name="Universe" T="DOUBLE" default="0" value="${i}">
+								<PhaseSourceStatic name="PhaseSourceStatic" phase="${(i/15).toFixed(17)}"/>
+								<BehaviourDouble name="BehaviourDouble"/>
+								<ValueRange name="defaultRange" min="0" max="15"/>
+								<ValueRange name="minMax" min="0" max="15"/>
+								<ValueRange name="startStop" min="0" max="15"/>
+							</ParamRange>
+						</DmxOutputParams>
+					</OutputDeviceDmx>
+				</OutputDevice>
+			</DmxScreen>
+`;
+    }
+    
+    xml+=`		</screens>
+		<SoftEdging>
+			<Params name="Soft Edge">
+				<ParamRange name="Gamma Red" T="DOUBLE" default="2" value="2">
+					<PhaseSourceStatic name="PhaseSourceStatic" phase="0.5"/>
+					<BehaviourDouble name="BehaviourDouble"/>
+					<ValueRange name="defaultRange" min="1" max="3"/>
+					<ValueRange name="minMax" min="1" max="3"/>
+					<ValueRange name="startStop" min="1" max="3"/>
+				</ParamRange>
+				<ParamRange name="Gamma Green" T="DOUBLE" default="2" value="2">
+					<PhaseSourceStatic name="PhaseSourceStatic" phase="0.5"/>
+					<BehaviourDouble name="BehaviourDouble"/>
+					<ValueRange name="defaultRange" min="1" max="3"/>
+					<ValueRange name="minMax" min="1" max="3"/>
+					<ValueRange name="startStop" min="1" max="3"/>
+				</ParamRange>
+				<ParamRange name="Gamma Blue" T="DOUBLE" default="2" value="2">
+					<PhaseSourceStatic name="PhaseSourceStatic" phase="0.5"/>
+					<BehaviourDouble name="BehaviourDouble"/>
+					<ValueRange name="defaultRange" min="1" max="3"/>
+					<ValueRange name="minMax" min="1" max="3"/>
+					<ValueRange name="startStop" min="1" max="3"/>
+				</ParamRange>
+				<ParamRange name="Gamma" T="DOUBLE" default="1" value="1">
+					<PhaseSourceStatic name="PhaseSourceStatic" phase="1"/>
+					<BehaviourDouble name="BehaviourDouble"/>
+					<ValueRange name="defaultRange" min="0" max="1"/>
+					<ValueRange name="minMax" min="0" max="1"/>
+					<ValueRange name="startStop" min="0" max="1"/>
+				</ParamRange>
+				<ParamRange name="Luminance" T="DOUBLE" default="0.5" value="0.5">
+					<PhaseSourceStatic name="PhaseSourceStatic" phase="0.5"/>
+					<BehaviourDouble name="BehaviourDouble"/>
+					<ValueRange name="defaultRange" min="0" max="1"/>
+					<ValueRange name="minMax" min="0" max="1"/>
+					<ValueRange name="startStop" min="0" max="1"/>
+				</ParamRange>
+				<ParamRange name="Power" T="DOUBLE" default="2" value="2">
+					<PhaseSourceStatic name="PhaseSourceStatic" phase="0.27536231884057965624"/>
+					<BehaviourDouble name="BehaviourDouble"/>
+					<ValueRange name="defaultRange" min="0.10000000000000000555" max="7"/>
+					<ValueRange name="minMax" min="0.10000000000000000555" max="7"/>
+					<ValueRange name="startStop" min="0.10000000000000000555" max="7"/>
+				</ParamRange>
+			</Params>
+		</SoftEdging>
+	</ScreenSetup>
+</XmlState>
+`;
+    
+    const blob=new Blob([xml],{type:'application/xml'});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');
+    a.href=url;
+    a.download='octagon_resolume.xml';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    
+    const cwPixels=octagonData.crosswires.reduce((s,c)=>s+c.numLEDs,0);
+    alert(`Resolume XML Generated!\\n\\n✓ 16 Lumiverses created\\n✓ Each contains 1 LED bar + 1 crosswire\\n✓ Total: ${2304+cwPixels} pixels\\n\\nNext: Import into Resolume and configure TargetIP/Subnet for each Lumiverse`);
+}
+
+window.onload=function(){
+    loadFromImage();
+};
+    </script>
+</body>
+</html>
